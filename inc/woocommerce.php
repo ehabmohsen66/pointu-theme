@@ -353,7 +353,7 @@ add_filter( 'woocommerce_product_tabs', function ( $tabs ) {
 		'callback' => function () {
 			$page = get_page_by_path( 'delivery-information' );
 			echo '<p>' . esc_html( pointu_opt( 'pointu_delivery_note' ) ) . '</p>';
-			echo '<p>' . esc_html__( 'Payment by cash on delivery, Whish Money or bank transfer. Customised pairs are made to order and cannot be exchanged unless faulty.', 'pointu' ) . '</p>';
+			echo '<p>' . esc_html__( 'Payment by cash on delivery. Online payment is coming soon. Customised pairs are made to order and cannot be exchanged unless faulty.', 'pointu' ) . '</p>';
 			if ( $page ) {
 				echo '<p><a href="' . esc_url( get_permalink( $page ) ) . '">' . esc_html__( 'Read the full delivery information', 'pointu' ) . ' →</a></p>';
 			}
@@ -406,6 +406,23 @@ function pointu_register_whish() {
 		return $g;
 	} );
 }
+
+/* ---------- Payments: cash on delivery only for now ---------- */
+add_filter( 'woocommerce_available_payment_gateways', function ( $gateways ) {
+	if ( is_admin() || ! isset( $gateways['cod'] ) ) {
+		return $gateways;
+	}
+	return array( 'cod' => $gateways['cod'] );
+} );
+add_action( 'woocommerce_review_order_before_submit', function () {
+	echo '<div class="pt-pay-soon" aria-disabled="true"><span class="pt-pay-soon__radio" aria-hidden="true"></span><span class="pt-pay-soon__label">' . esc_html__( 'Online payment', 'pointu' ) . '<small>' . esc_html__( 'Card · Whish Money', 'pointu' ) . '</small></span><span class="pt-badge pt-pay-soon__badge">' . esc_html__( 'Coming soon', 'pointu' ) . '</span></div>';
+} );
+
+/* ---------- Unpriced products: "Price on request" + order via WhatsApp ---------- */
+add_filter( 'woocommerce_get_price_html', function ( $html, $product ) {
+	return '' === $product->get_price() ? '<span class="pt-por">' . esc_html__( 'Price on request', 'pointu' ) . '</span>' : $html;
+}, 20, 2 );
+add_filter( 'woocommerce_empty_price_html', fn() => '<span class="pt-por">' . esc_html__( 'Price on request', 'pointu' ) . '</span>' );
 
 /* No "added to your cart" banner — customers land on the cart and see the item already. */
 add_filter( 'wc_add_to_cart_message_html', '__return_empty_string' );
